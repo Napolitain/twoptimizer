@@ -3,6 +3,14 @@
 This policy applies to this repository.
 Keep these instructions aligned with the README, hooks, build configuration and CI.
 
+## Vocabulary
+
+In every reply, teach the user the standard terminology and domain-specific
+vocabulary relevant to the task. When the user describes something informally,
+give its accepted name so they can look it up and discuss it. At first use,
+expand abbreviations and explain each term in plain language using the current
+work as context. Distinguish project-specific names from widely used terms.
+
 ## Working Policy
 
 Read `README.md`, the relevant source, build configuration, hooks and CI before
