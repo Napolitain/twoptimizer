@@ -135,6 +135,14 @@ Open the secure site, select **Attila**, **Full map** and **Together**, then
 check that multiple threads are available. Export the result and run the
 independent checker below.
 
+With the three Playwright browsers installed, run the browser suite against
+the public release from the repository root. This command downloads the
+live assets and runs searches locally. It skips the local preview server.
+
+```sh
+pnpm --dir web exec playwright test --config playwright.production.config.ts
+```
+
 ## Architecture and verification
 
 [The build exporter](../tools/web_catalog.py) reads the application registry,

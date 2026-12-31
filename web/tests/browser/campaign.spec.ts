@@ -3,17 +3,20 @@ import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
-test('the preview keeps worker isolation headers on cache revalidation', async ({ request }) => {
+test('the host keeps worker isolation headers on cache revalidation', async ({ request }) => {
     const url = '/solver/browser/cp_sat/worker.js';
     const first = await request.get(url);
-    const etag = first.headers().etag;
-    if (!etag) throw Error('Expected the preview to provide a cache validator');
-    const cached = await request.get(url, { headers: { 'If-None-Match': etag } });
-    expect(cached.status()).toBe(304);
-    expect(cached.headers()).toMatchObject({
+    expect(first.status()).toBe(200);
+    const isolation = {
         'cross-origin-opener-policy': 'same-origin',
         'cross-origin-embedder-policy': 'require-corp',
-    });
+    };
+    expect(first.headers()).toMatchObject(isolation);
+    const etag = first.headers().etag;
+    if (!etag) throw Error('Expected the host to provide a cache validator');
+    const cached = await request.get(url, { headers: { 'If-None-Match': etag } });
+    expect(cached.status()).toBe(304);
+    expect(cached.headers()).toMatchObject(isolation);
 });
 
 test('solve, check exported layouts in Python and reuse an optimal proof', async ({

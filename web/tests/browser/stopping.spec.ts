@@ -128,7 +128,9 @@ for (const solver of ['cp-sat', 'highs']) {
         page,
     }) => {
         await page.route('/', async (route) => {
-            const response = await route.fetch();
+            // Playwright can forward a Zstandard body as raw bytes when we
+            // rewrite the isolation headers. Request plain HTML for this mock.
+            const response = await route.fetch({ headers: { 'accept-encoding': 'identity' } });
             const headers = response.headers();
             delete headers['cross-origin-embedder-policy'];
             delete headers['cross-origin-opener-policy'];
