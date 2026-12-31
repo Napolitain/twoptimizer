@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist/
+coverage/
+playwright-report/
+test-results/
+.cache/
+
+public/data/
+public/solver/

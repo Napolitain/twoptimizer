@@ -1,0 +1,15 @@
+{
+    "campaign": {
+        "provinces": { "att_prov_thracia": { "minimum_food": 10, "minimum_public_order": 2 } },
+        "campaign": { "active_trade_routes": 2 },
+        "targets": [
+            {
+                "scope": "province",
+                "target": "att_prov_thracia",
+                "metric": "religion:state",
+                "value": 2
+            }
+        ]
+    },
+    "region_fertility": [{ "region": "att_reg_thracia_constantinopolis", "value": 4 }]
+}

@@ -1,0 +1,56 @@
+{
+    "name": "twoptimizer-web",
+    "private": true,
+    "version": "0.1.0",
+    "type": "module",
+    "packageManager": "pnpm@11.25.0",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "dev": "pnpm catalog && vite",
+        "build": "pnpm catalog && vite build",
+        "preview": "vite preview",
+        "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.node.json",
+        "lint": "eslint . --max-warnings 0",
+        "lint:fix": "eslint . --fix --max-warnings 0",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "pnpm catalog && vitest run",
+        "test:watch": "vitest",
+        "test:coverage": "pnpm catalog && vitest run --coverage",
+        "test:browser": "playwright test",
+        "test:engines": "pnpm build && playwright test --config playwright.engines.config.ts",
+        "verify": "pnpm format:check && pnpm lint && pnpm check && pnpm test:coverage && pnpm build && pnpm test:browser",
+        "catalog": "cd .. && uv run --frozen python -m tools.web_catalog"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@eslint/js": "^10.0.1",
+        "@playwright/test": "^1.63.0",
+        "@sveltejs/vite-plugin-svelte": "^7.3.1",
+        "@tailwindcss/vite": "^4.3.3",
+        "@tsconfig/svelte": "^5.0.8",
+        "@types/node": "^24.19.0",
+        "@vitest/coverage-v8": "^5.0.3",
+        "eslint": "^10.11.0",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-sonarjs": "^4.2.2",
+        "eslint-plugin-svelte": "^3.23.0",
+        "fast-check": "^4.10.2",
+        "globals": "^17.13.0",
+        "prettier": "^3.9.9",
+        "prettier-plugin-svelte": "^4.1.1",
+        "svelte": "^5.57.1",
+        "svelte-check": "^4.7.6",
+        "tailwindcss": "^4.3.3",
+        "typescript": "~6.0.3",
+        "typescript-eslint": "^8.71.0",
+        "vite": "^8.3.1",
+        "vitest": "^5.0.3"
+    },
+    "dependencies": {
+        "cp-sat-wasm": "2.2.2",
+        "highs": "1.16.1"
+    }
+}

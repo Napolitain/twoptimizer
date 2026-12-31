@@ -1,0 +1,18 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "types": ["node"],
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "allowImportingTsExtensions": true
+    },
+    "include": [
+        "*.config.ts",
+        "*.config.js",
+        "tests/browser/**/*.ts",
+        "tests/devices/**/*.ts",
+        "tests/visual/**/*.ts",
+        "tools/**/*.ts"
+    ]
+}

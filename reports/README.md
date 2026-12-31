@@ -6,6 +6,9 @@ solver status, bounds, hardware and allowances before comparing numbers. Earlier
 reports may describe models or source paths that have since changed; those
 historical records remain intact.
 
+The [browser trials](../docs/browser-performance.md) explain the identical-model
+replay and production planner results.
+
 Reports stay in the repository and source distribution. The installed wheel does
 not include this directory. Runtime estimates use the curated evidence in
 [`twoptimizer/data/runtime_evidence.json`](../twoptimizer/data/runtime_evidence.json).

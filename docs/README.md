@@ -5,6 +5,9 @@ for the CLI, terminal workbench, supported constraints and game assumptions.
 The [architecture guide](architecture.md) describes the application, solver and
 game boundaries. Checked-in measurements are indexed in [reports](../reports/README.md).
 
+See the [browser planner](../web/README.md) for static hosting and
+[performance measurements](browser-performance.md) for solver replay.
+
 ## Game models
 
 - [Rome II](../games/tw/rome2/README.md), [Shogun 2](../games/tw/shogun2/README.md)

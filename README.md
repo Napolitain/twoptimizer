@@ -2,10 +2,31 @@
 
 Find income-maximizing building layouts for **Total War: Attila, Rome II,
 Shogun 2 and Three Kingdoms**. Compare factions and solvers, inspect results, and export JSON or CSV
-from an interactive terminal UI or the command line. Bundled reference data lets
+from the [browser planner](web/README.md), interactive terminal UI or command line. Bundled reference data lets
 you run without a game installation.
 
-## Quick start
+## Browser planner
+
+The Svelte app runs both optimization engines on the player's device using
+WebAssembly (Wasm), a compiled format browsers can execute. A static host serves
+the interface, catalogs and solvers. There is no Python runtime in the browser.
+The Python tools remain available for independent layout checks and long searches.
+
+To build and preview the app from this checkout, install uv, Node.js 24 and
+pnpm 11.25.0. Run the following commands at the repository root.
+
+```sh
+uv sync --locked
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web build
+pnpm --dir web preview
+```
+
+See [browser controls, hosting and verification](web/README.md) and
+[performance evidence](docs/browser-performance.md). The browser is experimental.
+Full-map results can vary substantially with the time limit and solver formulation.
+
+## Terminal quick start
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
 

@@ -1,0 +1,24 @@
+{"game": "Shogun 2", "i": 0, "elapsed": 10896.140167, "version": "153.0.8010.12", "values": ["83,597.173", "87,266.583", "4.389395%", "10.34 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Rome II", "i": 0, "elapsed": 10454.657584, "version": "153.0.8010.12", "values": ["403,543.855", "1,260,793.325", "212.430312%", "10.17 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Attila", "i": 0, "elapsed": 10385.214208000001, "version": "153.0.8010.12", "values": ["733,677.815", "4,556,634.6725", "521.067528%", "10.12 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Three Kingdoms", "i": 0, "elapsed": 10421.852249999996, "version": "153.0.8010.12", "values": ["72,005", "75,828.75", "5.310395%", "10.09 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Shogun 2", "i": 1, "elapsed": 10898.734624999997, "version": "153.0.8010.12", "values": ["83,908.998", "87,266.583", "4.00146%", "10.43 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Rome II", "i": 1, "elapsed": 10393.986416, "version": "153.0.8010.12", "values": ["397,181.95", "1,809,833.63", "355.66865%", "10.09 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Attila", "i": 1, "elapsed": 10387.306666999997, "version": "153.0.8010.12", "values": ["707,033.9875", "4,556,634.6725", "544.471801%", "10.12 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Three Kingdoms", "i": 1, "elapsed": 10468.966, "version": "153.0.8010.12", "values": ["71,999", "75,826.75", "5.316393%", "10.10 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Shogun 2", "i": 2, "elapsed": 10903.176709000007, "version": "153.0.8010.12", "values": ["83,597.173", "87,266.583", "4.389395%", "10.45 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Rome II", "i": 2, "elapsed": 10458.717250000002, "version": "153.0.8010.12", "values": ["398,970.44", "1,673,456.84", "319.443816%", "10.09 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Attila", "i": 2, "elapsed": 10437.338332999992, "version": "153.0.8010.12", "values": ["675,263.045", "4,556,634.6725", "574.794024%", "10.26 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Three Kingdoms", "i": 2, "elapsed": 10421.00766599999, "version": "153.0.8010.12", "values": ["71,942.5", "75,834.25", "5.409528%", "10.10 s"], "experiment": "before", "seconds": 10, "workers": 4}
+{"game": "Shogun 2", "i": 0, "elapsed": 10909.700416, "version": "153.0.8010.12", "values": ["83,908.998", "87,266.583", "4.00146%", "10.39 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Rome II", "i": 0, "elapsed": 10440.5565, "version": "153.0.8010.12", "values": ["398,679.6", "1,070,070.1", "168.403525%", "10.09 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Attila", "i": 0, "elapsed": 10385.276999999998, "version": "153.0.8010.12", "values": ["724,386.375", "4,556,634.6725", "529.033735%", "10.11 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Three Kingdoms", "i": 0, "elapsed": 10367.214, "version": "153.0.8010.12", "values": ["71,997.75", "75,829", "5.321347%", "10.09 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Shogun 2", "i": 1, "elapsed": 10929.45725, "version": "153.0.8010.12", "values": ["84,071.498", "87,171.583", "3.687439%", "10.42 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Rome II", "i": 1, "elapsed": 10394.327541999999, "version": "153.0.8010.12", "values": ["396,846.285", "1,554,613.775", "291.742051%", "10.09 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Attila", "i": 1, "elapsed": 10369.646708, "version": "153.0.8010.12", "values": ["682,796.1175", "4,556,634.6725", "567.349236%", "10.11 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Three Kingdoms", "i": 1, "elapsed": 10416.692125000001, "version": "153.0.8010.12", "values": ["71,775.25", "75,824.5", "5.641569%", "10.15 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Shogun 2", "i": 2, "elapsed": 10904.866167, "version": "153.0.8010.12", "values": ["84,071.498", "87,266.583", "3.800438%", "10.48 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Rome II", "i": 2, "elapsed": 10438.050749999995, "version": "153.0.8010.12", "values": ["397,402.83", "1,844,943.045", "364.250102%", "10.10 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Attila", "i": 2, "elapsed": 10449.302874999994, "version": "153.0.8010.12", "values": ["640,905.7325", "4,597,092.96", "617.280674%", "10.12 s"], "experiment": "after", "seconds": 10, "workers": 4}
+{"game": "Three Kingdoms", "i": 2, "elapsed": 10525.914458000014, "version": "153.0.8010.12", "values": ["67,754", "75,841", "11.935827%", "10.13 s"], "experiment": "after", "seconds": 10, "workers": 4}
