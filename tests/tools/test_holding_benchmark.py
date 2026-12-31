@@ -149,6 +149,7 @@ def test_invalid_resource_limits_stop_before_any_work(flag, value, tmp_path):
     assert not (tmp_path / "never.json").exists()
 
 
+@pytest.mark.usefixtures("benchmark_process_status")
 def test_highs_diagnostic_preserves_existing_cp_sat_report(monkeypatch, tmp_path):
     cp_report = tmp_path / "holding-performance-sensitivity-shogun2.json"
     cp_report.write_text("Existing CP-SAT observation")
@@ -212,3 +213,11 @@ def test_case_record_keeps_service_search_measurements_and_separate_final_status
     captured = benchmark.case_record(payload)
     assert captured["search_measurements"] == measurements
     assert captured["income"] == pytest.approx(4182.7)
+
+
+def test_sensitivity_requires_linux_memory_guard(tmp_path, benchmark_process_status, capsys):
+    benchmark_process_status.unlink()
+    with pytest.raises(SystemExit) as failure:
+        sensitivity.main(["--output-directory", str(tmp_path)])
+    assert failure.value.code == 2
+    assert "Linux /proc" in capsys.readouterr().err

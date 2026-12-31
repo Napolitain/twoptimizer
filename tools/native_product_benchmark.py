@@ -24,6 +24,8 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+PROCESS_STATUS = Path("/proc/self/status")
+
 GAMES = ("attila", "rome2", "shogun2", "three_kingdoms")
 SINGLE_PROVINCES = {
     "attila": "att_prov_thracia",
@@ -385,7 +387,7 @@ def validate_args(cli, args):
             cli.error(f"Provide an installed Python executable for {variant}")
     if args.output.exists():
         cli.error("Output exists; choose a new report path")
-    if not Path("/proc/self/status").exists():
+    if not PROCESS_STATUS.exists():
         cli.error("Linux /proc is required for worker memory guards")
     return guards
 

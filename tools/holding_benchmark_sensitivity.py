@@ -16,6 +16,8 @@ from pathlib import Path
 from tools.holding_benchmark import SOLVERS, Limits, environment, group_summary, run_sample
 from twoptimizer.requests import default_config, make_jobs
 
+PROCESS_STATUS = Path("/proc/self/status")
+
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
@@ -33,7 +35,7 @@ def main(argv=None):
         for value in (args.seconds_per_case, args.wall_seconds, args.memory_mib)
     ):
         cli.error("Resource limits must be finite and positive")
-    if not Path("/proc/self/status").exists():
+    if not PROCESS_STATUS.exists():
         cli.error("This benchmark requires Linux /proc for its worker memory guard")
     args.output_directory.mkdir(parents=True, exist_ok=True)
     for game in args.game or ("attila", "rome2"):

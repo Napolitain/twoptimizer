@@ -37,6 +37,7 @@ def test_paired_matrix_keeps_limits_seeds_and_alternates_order(tmp_path):
             assert {row["seconds"] for row in pair} == {expected}
 
 
+@pytest.mark.usefixtures("benchmark_process_status")
 def test_python_environment_symlink_path_is_preserved(tmp_path):
     executable = tmp_path / "installed-env" / "bin" / "python"
     executable.parent.mkdir(parents=True)
@@ -157,6 +158,7 @@ def test_result_preserves_full_native_counts_and_bound_preparation_details():
     assert record["source_files"] == {"engine": "hash"}
 
 
+@pytest.mark.usefixtures("benchmark_process_status")
 def test_controller_writes_each_outcome_before_starting_next_worker(monkeypatch, tmp_path):
     output = tmp_path / "report.json"
     observed = []
@@ -220,6 +222,7 @@ def test_supplemental_scopes_are_joint_named_holdings_with_reproducible_membersh
         assert not {"coastal", "inland", "grain"} & set(selected)
 
 
+@pytest.mark.usefixtures("benchmark_process_status")
 def test_joint_override_changes_all_joint_scopes_but_keeps_single_allowance(tmp_path):
     args = arguments(
         tmp_path,
@@ -248,3 +251,11 @@ def test_invalid_joint_override_is_rejected_before_worker_launch(tmp_path, value
     args = arguments(tmp_path, "--joint-seconds", value)
     with pytest.raises(SystemExit):
         benchmark.validate_args(benchmark.parser(), args)
+
+
+def test_controller_requires_linux_memory_guard(tmp_path, benchmark_process_status, capsys):
+    benchmark_process_status.unlink()
+    with pytest.raises(SystemExit) as failure:
+        benchmark.validate_args(benchmark.parser(), arguments(tmp_path))
+    assert failure.value.code == 2
+    assert "Linux /proc" in capsys.readouterr().err

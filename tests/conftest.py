@@ -24,3 +24,15 @@ def public_source(tmp_path, monkeypatch):
     root = make_public_source(tmp_path / "source")
     monkeypatch.setattr(public_import, "SOURCE_REVISION", source_git(root, "rev-parse", "HEAD"))
     return root
+
+
+@pytest.fixture
+def benchmark_process_status(tmp_path, monkeypatch):
+    """Provide the Linux preflight file for controller tests with simulated workers."""
+    from tools import holding_benchmark_sensitivity, native_product_benchmark
+
+    status = tmp_path / "status"
+    status.write_text("VmRSS:\t100 kB\nVmHWM:\t120 kB\n")
+    for controller in (holding_benchmark_sensitivity, native_product_benchmark):
+        monkeypatch.setattr(controller, "PROCESS_STATUS", status)
+    return status
