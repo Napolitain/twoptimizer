@@ -53,3 +53,15 @@ def test_auto_workers_and_advanced_override(monkeypatch):
         assert automatic.workers == 3 and explicit.workers == 1
         assert automatic.status == explicit.status == "OPTIMAL"
         assert automatic.objective == explicit.objective == 1
+
+
+def test_cpu_allocation_without_affinity(monkeypatch):
+    monkeypatch.delattr(resources.os, "sched_getaffinity", raising=False)
+    monkeypatch.setattr(resources.os, "cpu_count", lambda: 10)
+    monkeypatch.setattr(resources.os, "process_cpu_count", lambda: 6)
+
+    def missing(path):
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr(Path, "read_text", missing)
+    assert resources.available_workers() == 6

@@ -28,8 +28,9 @@ def available_workers():
     for detected in (os.cpu_count(), getattr(os, "process_cpu_count", lambda: None)()):
         if detected:
             counts.append(detected)
-    with suppress(AttributeError, OSError):
-        counts.append(len(os.sched_getaffinity(0)))
+    if affinity := getattr(os, "sched_getaffinity", None):
+        with suppress(OSError):
+            counts.append(len(affinity(0)))
     paths = _quota_paths()
     for path in paths:
         try:
