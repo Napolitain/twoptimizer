@@ -1,15 +1,17 @@
 import type { CpSatApi, CpSatEvent, CpModelProto } from 'cp-sat-wasm';
 import type highsLoader from 'highs';
+import type { CallbackData, HighsCallbackMap, InterruptCallbackEvent } from 'highs';
 import type { Model } from './lib/model';
 import type { Request } from './lib/types';
+import { classify, type Outcome } from './lib/search';
 
 export type Progress = (update: { income?: number; bound?: number }) => void;
-export interface Outcome {
-    status: string;
-    values: number[];
-    objective: number;
-    bound: number | null;
+interface Control {
+    targetGap: number | null;
+    flag: Int32Array | null;
+    checkpoint?: (values: number[]) => void;
 }
+const unlimited: Control = { targetGap: null, flag: null };
 
 function proto(m: Model, hint?: number[]): CpModelProto {
     const objective = m.objective;
@@ -40,8 +42,11 @@ function proto(m: Model, hint?: number[]): CpModelProto {
         ...(hint ? { solutionHint: { vars: hint.map((_, i) => i), values: hint } } : {}),
     };
 }
-function observe(event: CpSatEvent, update: Progress, unit: number) {
-    if (event.type === 'solution') update({ income: (event.response.objectiveValue ?? 0) * unit });
+function observe(event: CpSatEvent, update: Progress, unit: number, control: Control) {
+    if (event.type === 'solution') {
+        control.checkpoint?.((event.response.solution ?? []).map(Number));
+        update({ income: (event.response.objectiveValue ?? 0) * unit });
+    }
     if (event.type === 'bestBound') update({ bound: event.bound * unit });
 }
 export async function cp(
@@ -51,27 +56,25 @@ export async function cp(
     stop: AbortSignal,
     update: Progress,
     hint?: number[],
+    control = unlimited,
 ): Promise<Outcome> {
     const bytes = await api.createModel(proto(m, hint));
     stop.throwIfAborted();
     const threaded = globalThis.crossOriginIsolated;
     const { response } = await api.solveProto(bytes, {
-        ...(threaded
-            ? {
-                  executor: 'worker',
-                  interruptSignal: stop,
-                  onEvent: (event: CpSatEvent) => {
-                      observe(event, update, m.unit);
-                  },
-                  eventMask: { solution: true, bestBound: true },
-              }
-            : { executor: 'direct' }),
+        executor: typeof Worker === 'function' ? 'worker' : 'direct',
+        interruptSignal: stop,
+        onEvent: (event) => {
+            observe(event, update, m.unit, control);
+        },
+        eventMask: { solution: true, bestBound: true },
         ...(r.seconds === null ? {} : { maxTimeInSeconds: r.seconds }),
+        relativeGapLimit: (control.targetGap ?? 0) / 100,
         numWorkers: threaded ? (r.workers ?? 4) : 1,
         linearizationLevel: 2,
         randomSeed: r.game === 'attila' ? r.attila.seed : 0,
     });
-    return decode(response);
+    return classify(decode(response), control.targetGap);
 }
 function decode(response: import('cp-sat-wasm').CpSolverResponse | null): Outcome {
     if (!response) throw Error('Missing solver response');
@@ -111,7 +114,42 @@ function matrix(m: Model) {
         values,
     };
 }
-export function highs(api: Highs, m: Model, r: Request, hint?: number[]): Outcome {
+function callbacks(api: Highs, unit: number, control: Control, update: Progress): HighsCallbackMap {
+    const type = api.constants.callbackType;
+    const { flag } = control;
+    let last = -Infinity;
+    const progress = (data: CallbackData) => {
+        const { mip_primal_bound: income, mip_dual_bound: bound } = data;
+        if (income !== undefined && Number.isFinite(income)) update({ income: income * unit });
+        if (bound !== undefined && Number.isFinite(bound)) update({ bound: bound * unit });
+    };
+    const check = (event: InterruptCallbackEvent): undefined => {
+        if (flag && Atomics.load(flag, 0)) event.interrupt();
+        const now = event.data.running_time;
+        if (now !== undefined && now - last >= 0.2) {
+            progress(event.data);
+            last = now;
+        }
+    };
+    return {
+        [type.simplexInterrupt]: check,
+        [type.ipmInterrupt]: check,
+        [type.mipInterrupt]: check,
+        [type.mipImprovingSolution](event) {
+            if (event.data.mip_solution)
+                control.checkpoint?.(Array.from(event.data.mip_solution, Math.round));
+            progress(event.data);
+        },
+    };
+}
+export function highs(
+    api: Highs,
+    m: Model,
+    r: Request,
+    hint?: number[],
+    control = unlimited,
+    update?: Progress,
+): Outcome {
     if (m.products.length) throw Error('Expected a linear model');
     const solver = api.createModel({
         numCols: m.vars.length,
@@ -129,31 +167,35 @@ export function highs(api: Highs, m: Model, r: Request, hint?: number[]): Outcom
     try {
         solver.options.set({
             output_flag: false,
-            mip_rel_gap: 0,
+            mip_rel_gap: (control.targetGap ?? 0) / 100,
             mip_abs_gap: 0,
             ...(r.seconds === null ? {} : { time_limit: r.seconds }),
         });
         if (hint) solver.setSolution({ colValue: hint });
-        solver.run();
-        const code = solver.getModelStatus();
-        if (code < 7) throw Error('HiGHS failed with status ' + String(code));
-        const available =
-            solver.info.get('primal_solution_status') === api.constants.solutionStatus.feasible;
-        const status = available
-            ? code === 7
-                ? 'OPTIMAL'
-                : 'FEASIBLE'
-            : code === 8
-              ? 'INFEASIBLE'
-              : 'UNKNOWN';
-        const bound = Number(solver.info.get('mip_dual_bound'));
-        return {
-            status,
-            objective: Math.round(solver.getObjectiveValue()),
-            bound: Number.isFinite(bound) ? bound : null,
-            values: available ? Array.from(solver.getSolution().colValue, Math.round) : [],
-        };
+        solver.run(update ? callbacks(api, m.unit, control, update) : undefined);
+        return classify(highsResult(api, solver), control.targetGap);
     } finally {
         solver.dispose();
     }
+}
+function highsResult(api: Highs, solver: ReturnType<Highs['createModel']>): Outcome {
+    const code = solver.getModelStatus();
+    const codes = api.constants.modelStatus;
+    if (code < codes.optimal) throw Error('HiGHS failed with status ' + String(code));
+    const available =
+        solver.info.get('primal_solution_status') === api.constants.solutionStatus.feasible;
+    const status = available
+        ? code === codes.optimal
+            ? 'OPTIMAL'
+            : 'FEASIBLE'
+        : code === codes.infeasible
+          ? 'INFEASIBLE'
+          : 'UNKNOWN';
+    const bound = Number(solver.info.get('mip_dual_bound'));
+    return {
+        status,
+        objective: Math.round(solver.getObjectiveValue()),
+        bound: Number.isFinite(bound) ? bound : null,
+        values: available ? Array.from(solver.getSolution().colValue, Math.round) : [],
+    };
 }

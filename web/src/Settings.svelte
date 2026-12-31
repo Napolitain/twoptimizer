@@ -355,32 +355,21 @@
             ></select
         ></label
     >
-    <div class="pair">
-        <label
-            >Seconds per run<input
-                type="number"
-                step="any"
-                min="0.001"
-                placeholder="Unlimited"
-                value={r.seconds ?? ''}
-                oninput={(e) => {
-                    r.seconds = e.currentTarget.value ? e.currentTarget.valueAsNumber : null;
-                }}
-            /></label
-        >
-        <label
-            >Threads<input
-                type="number"
-                min="1"
-                max="128"
-                placeholder="Auto"
-                disabled={!isolated || (!both && r.algorithm === 'highs')}
-                value={!isolated || (!both && r.algorithm === 'highs') ? 1 : (r.workers ?? '')}
-                oninput={(e) => {
-                    r.workers = e.currentTarget.value ? e.currentTarget.valueAsNumber : null;
-                }}
-            /></label
-        >
-    </div>
-    {#if !isolated}<p>This host allows one solver thread. Force stop is available.</p>{/if}
+    <label
+        >Threads<input
+            type="number"
+            min="1"
+            max="128"
+            placeholder="Auto"
+            disabled={!isolated || (!both && r.algorithm === 'highs')}
+            value={!isolated || (!both && r.algorithm === 'highs') ? 1 : (r.workers ?? '')}
+            oninput={(e) => {
+                r.workers = e.currentTarget.value ? e.currentTarget.valueAsNumber : null;
+            }}
+        /></label
+    >
+    {#if !isolated}<p>
+            This host allows one thread. Stop keeps the last checked layout and clears search
+            memory.
+        </p>{/if}
 </div>

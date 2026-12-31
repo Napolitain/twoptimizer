@@ -18,6 +18,7 @@ try {
             await page.getByRole('button', { name: game, exact: true }).click();
             await page.getByText('Full map').click();
             await page.getByText('Together').click();
+            await page.getByLabel('Stop condition').selectOption('seconds');
             await page.getByLabel('Seconds per run').fill(limit);
             await page.getByLabel('Threads').fill('4');
             const start = performance.now();

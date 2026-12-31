@@ -2,7 +2,8 @@ import { compile, type Pack } from './lib/compile';
 import { lookup } from './lib/model';
 import type { Request } from './lib/types';
 import { report, type Command, type Message } from './results';
-import { cp, highs, type Outcome } from './solver';
+import { cp, highs, type Progress } from './solver';
+import { combine, satisfies, type Outcome } from './lib/search';
 import type highsLoader from 'highs';
 import type { CpSatApi } from 'cp-sat-wasm';
 
@@ -10,6 +11,7 @@ const cache = new Map<string, Outcome>();
 let current: AbortController | undefined;
 let linear: Awaited<ReturnType<typeof highsLoader>> | undefined;
 let catalog: { url: string; data: Pack } | undefined;
+type Solve = Extract<Command, { type: 'solve' }>;
 function send(message: Message) {
     postMessage(message);
 }
@@ -24,32 +26,38 @@ async function load(url: string) {
 function sessionKey(url: string, r: Request) {
     return JSON.stringify([url, { ...r, seconds: null, workers: null }]);
 }
-async function run(command: Extract<Command, { type: 'solve' }>, signal: AbortSignal) {
-    const { catalog: c, request: r, root, baseline } = command;
+async function run(command: Solve, signal: AbortSignal) {
+    const { catalog: c, request: r, root } = command;
     const start = performance.now();
     const url = root + 'data/' + lookup(c.packs, r.faction);
     const key = sessionKey(url, r);
     send({ type: 'progress', phase: 'Building model' });
     const m = compile(c, r, await load(url));
     const prior = cache.get(key);
-    const reused = prior?.status === 'OPTIMAL';
+    const reused = prior !== undefined && satisfies(prior, command.targetGap);
     const search = performance.now();
-    let out: Outcome;
-    if (reused) out = prior;
-    else {
-        out = await searchModel(r, root, m, signal, prior);
-        if (prior) out = combine(prior, out);
-    }
-    const now = performance.now();
-    const result = report(
-        c,
-        r,
-        m,
+    const summarize = (candidate: Outcome, stopped: boolean) => {
+        const now = performance.now();
+        return report(
+            c,
+            r,
+            m,
+            candidate,
+            (now - search) / 1000,
+            (now - start) / 1000,
+            reused,
+            command.baseline,
+            command.targetGap,
+            stopped,
+        );
+    };
+    const save = (candidate: Outcome) => {
+        send({ type: 'checkpoint', result: summarize(candidate, true) });
+    };
+    const out = reused ? prior : await searchModel(command, m, signal, save, prior);
+    const result = summarize(
         out,
-        (now - search) / 1000,
-        (now - start) / 1000,
-        reused,
-        baseline,
+        signal.aborted || Boolean(command.flag && Atomics.load(command.flag, 0)),
     );
     if (result.income !== null) {
         cache.set(key, out);
@@ -72,14 +80,49 @@ self.onmessage = (event: MessageEvent<Command>) => {
     });
 };
 
-async function searchModel(
-    r: Request,
-    root: string,
+// A host without shared memory cannot interrupt synchronous Wasm. Keep an
+// independently checked layout outside the worker so Stop can terminate it.
+function progress(
+    command: Solve,
     m: ReturnType<typeof compile>,
-    signal: AbortSignal,
+    save: (candidate: Outcome) => void,
     prior?: Outcome,
 ) {
-    send({ type: 'progress', phase: 'Searching' });
+    let best = prior?.objective ?? -Infinity;
+    let bound = prior?.bound ?? Infinity;
+    const update: Progress = (data) => {
+        if (data.bound !== undefined) bound = Math.min(bound, data.bound / m.unit);
+        send({ type: 'progress', phase: 'Searching', ...data });
+    };
+    const checkpoint = (values: number[]) => {
+        const objective = m.objective.value(values);
+        if (objective <= best) return;
+        best = objective;
+        save({
+            status: 'FEASIBLE',
+            values,
+            objective,
+            bound: Number.isFinite(bound) ? bound : null,
+        });
+    };
+    update({});
+    if (prior) {
+        if (!command.flag) save(prior);
+        update({ income: prior.objective * m.unit });
+        if (prior.bound !== null) update({ bound: prior.bound * m.unit });
+    }
+    return { update, control: command.flag ? command : { ...command, checkpoint } };
+}
+async function searchModel(
+    command: Solve,
+    m: ReturnType<typeof compile>,
+    signal: AbortSignal,
+    save: (candidate: Outcome) => void,
+    prior?: Outcome,
+) {
+    const { request: r, root } = command;
+    const { update, control } = progress(command, m, save, prior);
+    let outcome: Outcome;
     signal.throwIfAborted();
     if (r.algorithm === 'highs') {
         const { default: init } = (await import(/* @vite-ignore */ root + 'solver/highs.mjs')) as {
@@ -87,29 +130,12 @@ async function searchModel(
         };
         linear ??= await init({ locateFile: (file: string) => root + 'solver/' + file });
         signal.throwIfAborted();
-        return highs(linear, m, r, prior?.values);
+        outcome = highs(linear, m, r, prior?.values, control, update);
     } else {
         const { CpSat } = (await import(/* @vite-ignore */ root + 'solver/browser/cp-sat.js')) as {
             CpSat: CpSatApi;
         };
-        return cp(
-            CpSat,
-            m,
-            r,
-            signal,
-            (update) => {
-                send({ type: 'progress', phase: 'Searching', ...update });
-            },
-            prior?.values,
-        );
+        outcome = await cp(CpSat, m, r, signal, update, prior?.values, control);
     }
-}
-
-// A re-run may improve just the upper bound. Keep both pieces of valid information.
-function combine(prior: Outcome, out: Outcome): Outcome {
-    if (out.status === 'UNKNOWN') return prior;
-    if (out.status === 'INFEASIBLE') throw Error('Result conflicts with a verified layout');
-    const best = out.objective < prior.objective ? prior : out;
-    const limit = Math.min(prior.bound ?? Infinity, out.bound ?? Infinity);
-    return { ...best, bound: Number.isFinite(limit) ? limit : null };
+    return prior ? combine(prior, outcome) : outcome;
 }

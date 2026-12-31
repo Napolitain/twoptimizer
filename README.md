@@ -13,6 +13,11 @@ WebAssembly (Wasm), a compiled format browsers can execute. A static host serves
 the interface, catalogs and solvers. There is no Python runtime in the browser.
 The Python tools remain available for independent layout checks and long searches.
 
+Use **Stop condition** above the run button to choose manual stop, a duration
+in seconds or minutes, or a target optimality gap. The gap measures how much
+more income the solver can still allow above the best layout it has found.
+Single searches default to manual stop and batches to 20 seconds per search.
+
 To build and preview the app from this checkout, install uv, Node.js 24 and
 pnpm 11.25.0. Run the following commands at the repository root.
 

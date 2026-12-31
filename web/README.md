@@ -32,23 +32,46 @@ individually. Full map selects named provinces.
   request. See the [Thracia example](public/campaign.json). Use campaign adjacency for directed links or the
   dedicated border field for undirected pairs. Use the catalog's exact technology names.
   An empty technology list means no research. The objective is always income.
-- **Compare both solvers** runs each backend on the same input. Sort results by income, gap, time or faction. Press Escape once to stop and again to force stop.
-- The initial 20-second limit applies per search. Clear it for an unlimited
-  run. OR-Tools CP-SAT (constraint programming with a Boolean satisfiability
-  solver) supports multiple search threads. HiGHS solves a mixed-integer
-  linear program on one thread. **Stop** interrupts an isolated CP-SAT search
-  and requests its best layout. With synchronous solvers it stops the queue
-  after the current search. **Force stop** discards the running worker and its
-  cache. Completed results stay visible.
+- **Compare both solvers** runs each backend on the same input. Sort results
+  by income, gap, time or faction. OR-Tools CP-SAT (constraint programming with
+  a Boolean satisfiability solver) supports multiple search threads. HiGHS
+  solves a mixed-integer linear program on one thread.
+
+## Choose when to stop
+
+The **Stop condition** above the run button applies separately to each search.
+A single search defaults to manual stop. A batch starts with 20 seconds per
+search. Once you choose a mode or enter a limit, that choice stays in effect
+for the tab, including when you change games or switch to a batch.
+
+- **Manual stop or proof** runs until you stop, the solver proves an optimum
+  or it proves that no feasible layout exists. A whole map may take a long time.
+- **Seconds** and **Minutes** set a time limit. Fractional values are allowed.
+  Model preparation, loading and validation can add to elapsed time.
+- **Target gap** stops when the solver's upper bound on income is close enough
+  to the best feasible income. At 1,000 income and an upper bound of 1,050,
+  at most 5% improvement remains. This is a guarantee about the model. The true
+  improvement could be zero. A 0% target requests a proof. Gap mode has no
+  time limit.
+- **Stop** or Escape interrupts search and skips the rest of the batch.
+  The result shows the best checked layout if one is available. If a browser
+  cannot share memory, Stop recovers the last checked layout sent to the page
+  and clears the worker cache. **Force stop** or a second Escape discards
+  the active search and its cache. Completed results stay visible.
 - **Feasible** means the returned layout passed the model checks. **Optimal**
   means the solver proved no better income is possible under that model.
+  A positive remaining gap is reported as feasible even when the solver
+  considers the requested tolerance an optimum. Change the stop condition
+  and run again to start a new search with a saved layout and upper bound.
+  The solver restarts its search tree.
   **Unknown** can mean the time limit expired before finding any layout.
   It does not prove infeasibility. The gap divides the remaining possible
   improvement by the absolute income, with a small floor at zero.
 - Results are held in memory. Export the current batch before starting a new
   one. JSON includes inputs, assumptions, catalog identity, timing, objectives,
   bounds, placements and metrics. CSV (comma-separated values) flattens the
-  placements. These are browser reports. Existing terminal report schemas
+  placements. Both include the time limit in seconds, target gap and stop
+  reason. These are browser reports. Existing terminal report schemas
   remain unchanged.
 
 ## Static hosting
@@ -78,6 +101,13 @@ per faction or shared roster and a campaign index. It bundles the locked
 [CP-SAT](https://github.com/Axelwickm/or-tools-wasm) and
 [HiGHS](https://github.com/ERGO-Code/highs-js) browser distributions locally.
 Python and Node.js are build and verification tools only.
+
+The CP-SAT package ships two WebAssembly builds. Browsers with JavaScript
+Promise Integration (JSPI) can pause and resume compiled code directly.
+Other browsers use the larger Asyncify build, which includes code for that
+purpose. Only the selected build loads when the first CP-SAT search begins.
+See the [runtime selection](https://github.com/Axelwickm/or-tools-wasm)
+and [Asyncify documentation](https://emscripten.org/docs/porting/asyncify.html).
 
 The worker compiles sparse expressions for the selected holding. Integer
 domains and coefficients encode fixed-point income. CP-SAT uses native

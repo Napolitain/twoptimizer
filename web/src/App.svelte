@@ -4,11 +4,20 @@
     let generation = 0;
     import Atlas from './Map.svelte';
     import Settings from './Settings.svelte';
+    import StopCondition from './StopCondition.svelte';
     import Results from './Results.svelte';
     import { defaults, type Catalog, type Request } from './lib/types';
     import { jobs, pairs, references } from './lib/compile';
     import { at } from './lib/model';
-    import type { Command, Message, Result } from './results';
+    import {
+        defaultPolicy,
+        formatGap,
+        gapPercent,
+        limits,
+        stopLabel,
+        stopMode,
+    } from './lib/search';
+    import { stoppedCheckpoint, type Command, type Message, type Result } from './results';
 
     let games = $state<Catalog[]>([]),
         c = $state<Catalog>(),
@@ -36,6 +45,13 @@
             (both ? 2 : 1) *
             (compareRules ? 2 : 1),
     );
+    let policy = $state(defaultPolicy());
+    const mode = $derived(stopMode(policy, batchSize));
+    const condition = $derived(stopLabel(policy, mode));
+    let targetGap: number | null = null;
+    let flag: Int32Array | null = null;
+    let checkpoint: Result | undefined;
+    let searchStart = 0;
     let results = $state.raw<Result[]>([]),
         active = $state(0),
         errors = $state<string[]>([]),
@@ -60,7 +76,6 @@
     function selectGame(game: Catalog) {
         c = game;
         r = defaults(game);
-        r.seconds = 20;
         r.workers = Math.min(8, Math.max(1, navigator.hardwareConcurrency - 1));
         selected = [r.province];
         filter = '';
@@ -124,20 +139,32 @@
         }
         income = undefined;
         bound = undefined;
+        checkpoint = undefined;
+        searchStart = performance.now();
         phase = 'Preparing';
+        flag = globalThis.crossOriginIsolated ? new Int32Array(new SharedArrayBuffer(4)) : null;
         send({
             type: 'solve',
             catalog: $state.snapshot(c),
             request,
+            targetGap,
+            flag,
             baseline: compareRules && index % 2 === 1,
             root: new URL('./', document.baseURI).href,
         });
     }
+    function showProgress(data: Extract<Message, { type: 'progress' }>) {
+        phase = data.phase;
+        if (data.income !== undefined) income = Math.max(income ?? -Infinity, data.income);
+        if (data.bound !== undefined) bound = Math.min(bound ?? Infinity, data.bound);
+    }
     function receive(data: Message) {
+        if (data.type === 'checkpoint') {
+            checkpoint = data.result;
+            return;
+        }
         if (data.type === 'progress') {
-            phase = data.phase;
-            income = data.income ?? income;
-            bound = data.bound ?? bound;
+            showProgress(data);
             return;
         }
         if (data.type === 'result') {
@@ -162,6 +189,9 @@
     function prepare(input: Request, catalog: Catalog) {
         if (!selected.length) throw Error('Select at least one province.');
         const request = $state.snapshot(input);
+        const limit = limits(policy, mode);
+        request.seconds = limit.seconds;
+        targetGap = limit.targetGap;
         if (input.game === 'attila' && advanced.trim()) advancedSettings(request);
         request.adjacency = request.joint ? pairs(borders) : null;
         const factions = all
@@ -199,6 +229,19 @@
     }
     function stop() {
         stopping = true;
+        if (!flag) {
+            force();
+            if (checkpoint) {
+                const result = stoppedCheckpoint(
+                    checkpoint,
+                    bound,
+                    (performance.now() - searchStart) / 1000,
+                );
+                receive({ type: 'result', result });
+            }
+            return;
+        }
+        Atomics.store(flag, 0, 1);
         send({ type: 'stop' });
     }
     function force() {
@@ -257,12 +300,14 @@
                 </fieldset>
                 <div class="controls">
                     {#if busy}
+                        <div class="condition">{condition}</div>
                         <div class="pair">
                             <button type="button" disabled={stopping} onclick={stop}
                                 >{stopping ? 'Stopping…' : 'Stop'}</button
                             ><button type="button" onclick={force}>Force stop</button>
                         </div>
                     {:else}
+                        <StopCondition bind:policy {mode} />
                         <button type="submit" class="primary" disabled={!selected.length}
                             >{batchSize > 1
                                 ? 'Run ' + String(batchSize) + ' searches'
@@ -370,21 +415,21 @@
                 <div bind:this={output} class="output" aria-live="polite">
                     {#if busy}
                         <div class="panel status">
-                            <strong>{stopping ? 'Stopping after this search' : phase}</strong>
-                            {index + 1} / {total} · {elapsed.toFixed(1)} s
+                            <strong>{stopping ? 'Stopping…' : phase}</strong>
+                            {index + 1} / {total} · {elapsed.toFixed(1)} s · {condition}
                             {#if income !== undefined}
-                                · Best {income.toFixed(2)}{/if}{#if bound !== undefined}
+                                · Best {income.toFixed(2)}{/if}
+                            {#if bound !== undefined}
                                 · Bound {bound.toFixed(2)}{/if}
                             {#if income !== undefined && bound !== undefined && income !== 0}
-                                · Gap {(
-                                    (Math.max(0, bound - income) * 100) /
-                                    Math.abs(income)
-                                ).toFixed(2)}%
+                                · Gap {formatGap(gapPercent(income, bound))}
                             {/if}
                             <progress aria-label="Solving"></progress>
                         </div>
                     {:else if phase === 'Stopped'}<p>
-                            Stopped. Completed results are still available.
+                            {results.length
+                                ? 'Stopped. Completed results are still available.'
+                                : 'Stopped before a layout was available.'}
                         </p>{/if}
                     {#each errors as error, i (i)}<div class="error" role="alert">
                             {error}
@@ -396,8 +441,9 @@
                     <p>{c.notes}</p>
                     <p>
                         The browser downloads the selected faction data and solver. Campaign
-                        settings and layouts stay on your device. A time limit applies to each
-                        search, excluding model preparation.
+                        settings and layouts stay on your device. Each search can finish early when
+                        the solver proves the best income or rules out every layout. Timed searches
+                        exclude model preparation.
                     </p>
                 </details>
             </div>

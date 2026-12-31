@@ -1,7 +1,7 @@
 import type { Request, Catalog } from './lib/types';
 import { holdings } from './lib/types';
 import type { Model, Selection } from './lib/model';
-import type { Outcome } from './solver';
+import { gapPercent, stopReason, type Outcome } from './lib/search';
 export interface Result {
     request: Request;
     faction: string;
@@ -13,6 +13,8 @@ export interface Result {
         bound: number | null;
         seconds: number;
         workers: number;
+        target_gap_percent: number | null;
+        stop_reason: ReturnType<typeof stopReason>;
     };
     income: number | null;
     gap_percent: number | null;
@@ -31,10 +33,7 @@ function verified(m: Model, out: Outcome) {
     const income = m.validate(out.values, out.objective);
     const bound = out.bound === null ? null : out.bound * m.unit;
     if (bound !== null && bound + 1e-5 < income) throw Error('Inconsistent upper bound');
-    const gap =
-        bound === null
-            ? null
-            : (100 * Math.max(0, bound - income)) / Math.max(Math.abs(income), 1e-9);
+    const gap = bound === null ? null : gapPercent(income, bound);
     return { valid, income, bound, gap };
 }
 export function report(
@@ -46,6 +45,8 @@ export function report(
     total: number,
     reused: boolean,
     baseline: boolean,
+    targetGap: number | null = null,
+    interrupted = false,
 ): Result {
     const { valid, income, bound, gap } = verified(m, out);
     const names = new Map(c.choices.provinces.map(([name, id]) => [id, name]));
@@ -63,6 +64,8 @@ export function report(
             seconds,
             workers,
             algorithm: r.algorithm,
+            target_gap_percent: targetGap,
+            stop_reason: stopReason(out, r.seconds, targetGap, interrupted),
         },
         income,
         gap_percent: gap,
@@ -87,11 +90,37 @@ export function report(
 }
 export type Message =
     | { type: 'progress'; phase: string; income?: number; bound?: number }
+    | { type: 'checkpoint'; result: Result }
     | { type: 'result'; result: Result }
     | { type: 'error'; error: string };
 export type Command =
     | { type: 'stop' }
-    | { type: 'solve'; request: Request; catalog: Catalog; root: string; baseline: boolean };
+    | {
+          type: 'solve';
+          request: Request;
+          catalog: Catalog;
+          root: string;
+          baseline: boolean;
+          targetGap: number | null;
+          flag: Int32Array | null;
+      };
+
+// Checkpoints contain verified decisions. A later bound update can tighten
+// their gap even when there has been no better building layout.
+export function stoppedCheckpoint(saved: Result, bound: number | undefined, elapsed: number) {
+    const upper = Math.min(saved.solver.bound ?? Infinity, bound ?? Infinity);
+    const extra = Math.max(0, elapsed - saved.timings.total_seconds);
+    const result = {
+        ...saved,
+        timings: { total_seconds: saved.timings.total_seconds + extra },
+        solver: { ...saved.solver, seconds: saved.solver.seconds + extra },
+    };
+    if (Number.isFinite(upper) && saved.income !== null && upper >= saved.income) {
+        result.solver.bound = upper;
+        result.gap_percent = gapPercent(saved.income, upper);
+    }
+    return result;
+}
 export function csv(results: Result[]) {
     const rows = results.flatMap((r) =>
         (r.buildings.length ? r.buildings : [null]).map((b) => [
@@ -107,6 +136,9 @@ export function csv(results: Result[]) {
             b?.region,
             b?.building,
             b?.id,
+            r.solver.stop_reason,
+            r.request.seconds,
+            r.solver.target_gap_percent,
         ]),
     );
     return [
@@ -123,6 +155,9 @@ export function csv(results: Result[]) {
             'region',
             'building',
             'id',
+            'stop_reason',
+            'limit_seconds',
+            'target_gap_percent',
         ],
         ...rows,
     ]

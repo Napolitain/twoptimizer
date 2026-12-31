@@ -1,5 +1,6 @@
 <script lang="ts">
     import { serialize, comparison, csv, type Result } from './results';
+    import { formatGap } from './lib/search';
     let { results, active = $bindable(0) }: { results: Result[]; active?: number } = $props();
     const shown = $derived(results[active]);
     let ordering = $state('finished');
@@ -93,7 +94,11 @@
         <div class="detail">
             <div class="eyebrow">
                 {shown.faction} · {shown.baseline ? 'Unrestricted · ' : ''}{shown.solver.algorithm} ·
-                {shown.solver.status}{shown.reused ? ' · reused proof' : ''}
+                {shown.solver.status}{shown.reused
+                    ? shown.solver.status === 'OPTIMAL'
+                        ? ' · reused proof'
+                        : ' · reused layout'
+                    : ''}
             </div>
             <h3>
                 {(shown.request.provinces?.length ?? 0) > 3
@@ -104,9 +109,7 @@
                 <div>Income / turn<strong>{fmt(shown.income)}</strong></div>
                 <div>Upper bound<strong>{fmt(shown.solver.bound)}</strong></div>
                 <div>
-                    Gap<strong
-                        >{fmt(shown.gap_percent)}{shown.gap_percent === null ? '' : '%'}</strong
-                    >
+                    Gap<strong>{formatGap(shown.gap_percent)}</strong>
                 </div>
                 <div>Elapsed<strong>{shown.timings.total_seconds.toFixed(2)} s</strong></div>
             </div>
@@ -114,15 +117,24 @@
                 {shown.model.buildings.toLocaleString()} building choices · {shown.model.variables.toLocaleString()}
                 variables · {shown.model.constraints.toLocaleString()} constraints
             </p>
+            {#if shown.solver.stop_reason === 'time_limit'}
+                <p class="reason">Time limit reached ({fmt(shown.request.seconds)} s).</p>
+            {:else if shown.solver.stop_reason === 'gap_target'}
+                <p class="reason">
+                    Target gap reached (≤ {fmt(shown.solver.target_gap_percent)}%).
+                </p>
+            {:else if shown.solver.stop_reason === 'manual_stop'}
+                <p class="reason">Stopped by request.</p>
+            {/if}
             {#if shown.solver.status === 'UNKNOWN'}<p>
-                    No verified layout yet. Increase the time limit to continue searching.
+                    No verified layout yet. Try a longer search or use manual stop.
                 </p>
             {:else if shown.solver.status === 'INFEASIBLE'}<p>No layout satisfies these rules.</p>
             {:else}
                 <p>
                     {shown.solver.status === 'OPTIMAL'
                         ? 'The solver proved this income is optimal.'
-                        : 'This layout passed validation. The gap shows how much better a layout could still be.'}
+                        : 'This layout passed validation. The gap is the largest possible improvement allowed by the upper bound. Run again with the same campaign settings to improve the result.'}
                 </p>
                 {#if cost}
                     <div class="cost">

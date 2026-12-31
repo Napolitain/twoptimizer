@@ -124,6 +124,7 @@ test('Rome II exports a native-evaluable campaign layout', async ({ page }) => {
     await page.getByRole('button', { name: 'Rome II', exact: true }).click();
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Italia', exact: true }).check();
+    await page.getByLabel('Stop condition').selectOption('seconds');
     await page.getByLabel('Seconds per run').fill('6');
     await page.locator('.primary').click();
     await expect(page.locator('.slots').first()).toBeVisible({ timeout: 22000 });
