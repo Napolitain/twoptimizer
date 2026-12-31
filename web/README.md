@@ -78,8 +78,9 @@ for the tab, including when you change games or switch to a batch.
 
 Upload the contents of `dist/` together. The build uses relative paths and
 works in a subdirectory. Serve over HTTPS or localhost with the Wasm media
-type `application/wasm`. Configure cross-origin isolation on every response
-to enable parallel search. Hosts that support [the headers file](public/_headers)
+type `application/wasm`. Configure cross-origin isolation on every response,
+including `304 Not Modified` responses for cached worker files, to enable
+parallel search. Hosts that support [the headers file](public/_headers)
 can use it directly. Otherwise configure these two headers at the host.
 
 ```http

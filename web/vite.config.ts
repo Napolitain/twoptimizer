@@ -7,8 +7,22 @@ const headers = {
 };
 export default defineConfig({
     base: './',
-    plugins: [tailwindcss(), svelte()],
+    plugins: [
+        tailwindcss(),
+        svelte(),
+        {
+            name: 'isolate-preview',
+            configurePreviewServer(server) {
+                // The static preview can return 304 before applying preview.headers.
+                // WebKit requires the isolation headers when revalidating workers.
+                server.middlewares.use((_request, response, next) => {
+                    for (const [name, value] of Object.entries(headers))
+                        response.setHeader(name, value);
+                    next();
+                });
+            },
+        },
+    ],
     worker: { format: 'es' },
     server: { headers },
-    preview: { headers },
 });
