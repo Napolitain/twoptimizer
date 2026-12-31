@@ -85,7 +85,9 @@ test('manual stop returns the current full Attila layout and its upper bound', a
     await page.getByRole('button', { name: 'Attila', exact: true }).click();
     await page.getByText('Full map').click();
     await page.getByText('Together').click();
+    await page.getByLabel('Threads').fill('4');
     await page.locator('.primary').click();
+    await expect(page.locator('.status')).toContainText('Preparing provinces', { timeout: 15000 });
     await expect(page.locator('.status')).toContainText('Best ', { timeout: 40000 });
     await page.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(page.locator('.reason')).toHaveText('Stopped by request.', { timeout: 15000 });
@@ -94,6 +96,31 @@ test('manual stop returns the current full Attila layout and its upper bound', a
     expect(row?.income).toBeGreaterThan(0);
     expect(row?.solver.stop_reason).toBe('manual_stop');
     expect(row?.gap_percent).toBeGreaterThanOrEqual(0);
+});
+
+test('a joint Attila gap target still works after cancelling province preparation', async ({
+    page,
+}) => {
+    test.setTimeout(80000);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Attila', exact: true }).click();
+    await page.getByText('Full map').click();
+    await page.getByText('Together').click();
+    await page.getByLabel('Threads').fill('4');
+    await page.locator('.primary').click();
+    await expect(page.locator('.status')).toContainText('Preparing provinces', { timeout: 15000 });
+    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(page.getByText('Stopped before a layout was available.')).toBeVisible();
+    await page.getByLabel('Stop condition').selectOption('gap');
+    await page.getByLabel('Target gap (%)').fill('60');
+    await page.locator('.primary').click();
+    await expect(page.locator('.results')).toBeVisible({ timeout: 50000 });
+    const [row] = await download(page);
+    expect(row?.request.seconds).toBeNull();
+    expect(row?.solver.target_gap_percent).toBe(60);
+    expect(row?.gap_percent).toBeLessThanOrEqual(60);
+    expect(row?.solver.stop_reason).toBe(row?.gap_percent ? 'gap_target' : 'optimal');
+    expect(row?.income).toBeGreaterThan(0);
 });
 
 for (const solver of ['cp-sat', 'highs']) {

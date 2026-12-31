@@ -1,11 +1,11 @@
 import { compile, type Pack } from './lib/compile';
-import { lookup } from './lib/model';
+import { lookup, type Model } from './lib/model';
 import type { Request } from './lib/types';
 import { report, type Command, type Message } from './results';
-import { cp, highs, type Progress } from './solver';
+import { cp, cpSat, highs, type Progress } from './solver';
+import { prepare } from './prepare';
 import { combine, satisfies, type Outcome } from './lib/search';
 import type highsLoader from 'highs';
-import type { CpSatApi } from 'cp-sat-wasm';
 
 const cache = new Map<string, Outcome>();
 let current: AbortController | undefined;
@@ -82,12 +82,7 @@ self.onmessage = (event: MessageEvent<Command>) => {
 
 // A host without shared memory cannot interrupt synchronous Wasm. Keep an
 // independently checked layout outside the worker so Stop can terminate it.
-function progress(
-    command: Solve,
-    m: ReturnType<typeof compile>,
-    save: (candidate: Outcome) => void,
-    prior?: Outcome,
-) {
+function progress(command: Solve, m: Model, save: (candidate: Outcome) => void, prior?: Outcome) {
     let best = prior?.objective ?? -Infinity;
     let bound = prior?.bound ?? Infinity;
     const update: Progress = (data) => {
@@ -115,27 +110,68 @@ function progress(
 }
 async function searchModel(
     command: Solve,
-    m: ReturnType<typeof compile>,
+    m: Model,
     signal: AbortSignal,
     save: (candidate: Outcome) => void,
     prior?: Outcome,
 ) {
     const { request: r, root } = command;
-    const { update, control } = progress(command, m, save, prior);
-    let outcome: Outcome;
+    if (signal.aborted && prior) return prior;
     signal.throwIfAborted();
-    if (r.algorithm === 'highs') {
-        const { default: init } = (await import(/* @vite-ignore */ root + 'solver/highs.mjs')) as {
-            default: typeof highsLoader;
-        };
-        linear ??= await init({ locateFile: (file: string) => root + 'solver/' + file });
-        signal.throwIfAborted();
-        outcome = highs(linear, m, r, prior?.values, control, update);
-    } else {
-        const { CpSat } = (await import(/* @vite-ignore */ root + 'solver/browser/cp-sat.js')) as {
-            CpSat: CpSatApi;
-        };
-        outcome = await cp(CpSat, m, r, signal, update, prior?.values, control);
-    }
+    if (r.algorithm === 'cp-sat') return searchCp(command, m, signal, save, prior);
+    const { update, control } = progress(command, m, save, prior);
+    const { default: init } = (await import(/* @vite-ignore */ root + 'solver/highs.mjs')) as {
+        default: typeof highsLoader;
+    };
+    linear ??= await init({ locateFile: (file: string) => root + 'solver/' + file });
+    signal.throwIfAborted();
+    const outcome = highs(linear, m, r, prior?.values, control, update);
     return prior ? combine(prior, outcome) : outcome;
+}
+
+function groupProgress(unit: number) {
+    return (phase: string, seed?: Outcome) => {
+        send({
+            type: 'progress',
+            phase,
+            ...(seed ? { income: seed.objective * unit } : {}),
+            ...(seed?.bound != null ? { bound: seed.bound * unit } : {}),
+        });
+    };
+}
+
+function remainingSeconds(limit: number | null, start: number) {
+    if (limit === null) return null;
+    return Math.max(0.001, limit - (performance.now() - start) / 1000);
+}
+
+async function searchCp(
+    command: Solve,
+    m: Model,
+    signal: AbortSignal,
+    save: (candidate: Outcome) => void,
+    prior?: Outcome,
+) {
+    const { request: r, root, targetGap } = command;
+    const api = await cpSat(root);
+    const start = performance.now();
+    const { seed, cuts, hint } = await prepare(
+        m,
+        { api, root, request: r, signal, targetGap, progress: groupProgress(m.unit) },
+        prior,
+    );
+    if (seed && (signal.aborted || satisfies(seed, targetGap))) return seed;
+    const { update, control } = progress(command, m, save, seed);
+    const seconds = remainingSeconds(r.seconds, start);
+    let out: Outcome;
+    try {
+        out = await cp(api, m, { ...r, seconds }, signal, update, seed?.values ?? hint, {
+            ...control,
+            cuts,
+        });
+    } catch (error) {
+        if (seed && signal.aborted) return seed;
+        throw error;
+    }
+    return seed ? combine(seed, out) : out;
 }

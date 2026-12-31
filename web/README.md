@@ -74,6 +74,28 @@ for the tab, including when you change games or switch to a batch.
   reason. These are browser reports. Existing terminal report schemas
   remain unchanged.
 
+## Large Attila holdings
+
+For **Full map** and **Together**, try **Target gap** with 5% if you want a
+layout with a known limit on possible improvement. Leave **Manual stop or
+proof** selected to keep searching for the exact maximum. During preparation
+the counter shows how many province groups have finished the current pass.
+Once **Best** appears, Stop can return a checked whole-map layout.
+
+With at least two threads, the CP-SAT solver can prepare large Attila searches
+in parallel. It groups provinces that share nonlinear calculations, temporarily
+relaxes restrictions between groups and finds an income upper bound for each.
+It accepts a combined layout only after checking every original constraint.
+If its income matches the sum of the upper bounds including fixed income, the
+layout is optimal. Otherwise the solver can improve the groups or search the
+complete model with the tighter bounds. Custom rules may prevent the groups
+from fitting together.
+
+Preparation requires at least eight groups and enough time for a first pass.
+It uses up to eight of the requested threads and counts toward a timed search.
+After preparation, the joint solver can use all requested threads. Hosts
+without shared memory use the joint solver directly.
+
 ## Static hosting
 
 Upload the contents of `dist/` together. The build uses relative paths and
@@ -107,6 +129,9 @@ The CP-SAT package ships two WebAssembly builds. Browsers with JavaScript
 Promise Integration (JSPI) can pause and resume compiled code directly.
 Other browsers use the larger Asyncify build, which includes code for that
 purpose. Only the selected build loads when the first CP-SAT search begins.
+For Attila province groups, the parent worker fetches one binary and shares
+the downloaded bytes with the group workers. Each worker uses its own local
+address during compilation. This avoids relying on a shared browser cache.
 See the [runtime selection](https://github.com/Axelwickm/or-tools-wasm)
 and [Asyncify documentation](https://emscripten.org/docs/porting/asyncify.html).
 

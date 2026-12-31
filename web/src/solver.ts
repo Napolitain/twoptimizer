@@ -10,16 +10,24 @@ interface Control {
     targetGap: number | null;
     flag: Int32Array | null;
     checkpoint?: (values: number[]) => void;
+    cuts?: Model['rows'];
 }
 const unlimited: Control = { targetGap: null, flag: null };
 
-function proto(m: Model, hint?: number[]): CpModelProto {
+export async function cpSat(root: string) {
+    const module = (await import(/* @vite-ignore */ root + 'solver/browser/cp-sat.js')) as {
+        CpSat: CpSatApi;
+    };
+    return module.CpSat;
+}
+
+export function proto(m: Model, hint?: number[], cuts: Model['rows'] = []): CpModelProto {
     const objective = m.objective;
     const single = (key: number) => ({ vars: [key], coeffs: [1] });
     return {
         variables: m.vars.map((v) => ({ domain: [v.lo, v.hi] })),
         constraints: [
-            ...m.rows.map(({ expr, lo, hi }) => ({
+            ...m.rows.concat(cuts).map(({ expr, lo, hi }) => ({
                 linear: {
                     vars: [...expr.terms.keys()],
                     coeffs: [...expr.terms.values()],
@@ -58,7 +66,7 @@ export async function cp(
     hint?: number[],
     control = unlimited,
 ): Promise<Outcome> {
-    const bytes = await api.createModel(proto(m, hint));
+    const bytes = await api.createModel(proto(m, hint, control.cuts));
     stop.throwIfAborted();
     const threaded = globalThis.crossOriginIsolated;
     const { response } = await api.solveProto(bytes, {
@@ -76,7 +84,7 @@ export async function cp(
     });
     return classify(decode(response), control.targetGap);
 }
-function decode(response: import('cp-sat-wasm').CpSolverResponse | null): Outcome {
+export function decode(response: import('cp-sat-wasm').CpSolverResponse | null): Outcome {
     if (!response) throw Error('Missing solver response');
     const state = response.status ?? 0;
     const status =

@@ -416,7 +416,9 @@
                     {#if busy}
                         <div class="panel status">
                             <strong>{stopping ? 'Stopping…' : phase}</strong>
-                            {index + 1} / {total} · {elapsed.toFixed(1)} s · {condition}
+                            {#if total > 1}Search {index + 1} of {total} ·
+                            {/if}
+                            {elapsed.toFixed(1)} s · {condition}
                             {#if income !== undefined}
                                 · Best {income.toFixed(2)}{/if}
                             {#if bound !== undefined}
