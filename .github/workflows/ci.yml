@@ -67,3 +67,24 @@ jobs:
                   assert abs(smaller.income - 810.25) < 1e-5
                   assert smaller.raw["commanderies"]["3k_main_province_changan"]["city_level"] == 4
                   PYTHON
+
+    browser:
+        runs-on: ubuntu-26.04
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+              with:
+                  python-version: "3.14"
+                  enable-cache: true
+            - run: uv sync --locked
+            - uses: actions/setup-node@v7.0.0
+              with:
+                  node-version-file: web/.node-version
+            - name: Verify the browser package and compare exports with Python
+              working-directory: web
+              run: |
+                  npm install --global pnpm@11.25.0
+                  pnpm install --frozen-lockfile
+                  pnpm exec playwright install --with-deps chromium
+                  pnpm verify
