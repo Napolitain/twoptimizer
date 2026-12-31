@@ -1,7 +1,8 @@
 # Optimizer
 
-Build the [static site](../README.md#browser-planner) or use `pnpm dev` in this
-directory for development. The browser package uses the template-svelte toolchain.
+[Open Optimizer](https://optimizer.mxboucher.me/), build the
+[static site](../README.md#browser-planner) or use `pnpm dev` in this directory
+for development. The browser package uses the template-svelte toolchain.
 Both terminal interfaces and the Python package keep their existing dependencies.
 Hearts of Iron IV is outside this browser release.
 
@@ -115,6 +116,24 @@ The app loads assets only from its own origin. It sends no player settings or
 results to a server. A new game or solver can require a new asset download.
 This is a static deployment with local computation, without guaranteed offline
 availability. Keep the two solver license files alongside the runtime assets.
+
+### Publish the production site
+
+The `optimizer` Worker serves [static assets](https://developers.cloudflare.com/workers/static-assets/)
+on its own [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+After building the site, run this packaging check from the repository root
+with Wrangler 4, Cloudflare's command-line tool.
+
+```sh
+wrangler deploy --dry-run --strict --no-autoconfig --name optimizer \
+  --domain optimizer.mxboucher.me --compatibility-date 2026-12-31 --assets ./web/dist
+```
+
+For a production release, verify the account with `wrangler whoami` and remove
+only `--dry-run` from the command. This publishes `web/dist/` immediately.
+Open the secure site, select **Attila**, **Full map** and **Together**, then
+check that multiple threads are available. Export the result and run the
+independent checker below.
 
 ## Architecture and verification
 

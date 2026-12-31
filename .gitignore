@@ -6,6 +6,7 @@
 .venv/
 benchmark-results/
 .cache/
+.wrangler/
 installed-game-data/
 __pycache__/
 *.py[cod]

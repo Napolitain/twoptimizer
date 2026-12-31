@@ -7,8 +7,9 @@ you run without a game installation.
 
 ## Browser planner
 
-Optimizer is the browser app. The existing Python package and terminal command
-keep the name `twoptimizer`. The Svelte app runs both optimization engines on the player's device using
+[Open Optimizer](https://optimizer.mxboucher.me/) to plan a campaign without
+installing anything. The Python package and terminal command keep the name
+`twoptimizer`. The Svelte app runs both optimization engines on the player's device using
 WebAssembly (Wasm), a compiled format browsers can execute. A static host serves
 the interface, catalogs and solvers. There is no Python runtime in the browser.
 The Python tools remain available for independent layout checks and long searches.
