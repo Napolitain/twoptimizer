@@ -29,7 +29,7 @@
         link.href = URL.createObjectURL(
             new Blob([data], { type: format === 'csv' ? 'text/csv' : 'application/json' }),
         );
-        link.download = 'twoptimizer.' + format;
+        link.download = 'optimizer.' + format;
         link.click();
         setTimeout(() => {
             URL.revokeObjectURL(link.href);

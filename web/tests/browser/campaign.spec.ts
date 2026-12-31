@@ -16,6 +16,8 @@ test('solve, check exported layouts in Python and reuse an optimal proof', async
             unexpected.push(req.url());
     });
     await page.goto('/');
+    await expect(page).toHaveTitle('Optimizer · Campaign planner');
+    await expect(page.getByRole('banner')).toContainText('Optimizer');
     await expect(page.getByRole('heading', { name: 'Campaign planner' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Owari', exact: true })).toHaveAttribute(
         'aria-pressed',
@@ -27,6 +29,7 @@ test('solve, check exported layouts in Python and reuse an optimal proof', async
     await expect(page.locator('.results')).toContainText('5,497.49', { timeout: 20000 });
     const file = page.waitForEvent('download');
     await page.getByText('↓ JSON').click();
+    expect((await file).suggestedFilename()).toBe('optimizer.json');
     const path = await (await file).path();
     execFileSync('uv', ['run', '--frozen', 'python', '-m', 'tools.web_validate', path], {
         cwd: resolve('..'),
@@ -35,6 +38,7 @@ test('solve, check exported layouts in Python and reuse an optimal proof', async
     await expect(page.locator('.results')).toContainText('reused proof');
     const csv = page.waitForEvent('download');
     await page.getByText('↓ CSV').click();
+    expect((await csv).suggestedFilename()).toBe('optimizer.csv');
     const text = await readFile(await (await csv).path(), 'utf8');
     expect(text).toContain('Mikawa');
     expect(unexpected).toEqual([]);

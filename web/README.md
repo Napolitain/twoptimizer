@@ -1,4 +1,4 @@
-# Browser campaign planner
+# Optimizer
 
 Build the [static site](../README.md#browser-planner) or use `pnpm dev` in this
 directory for development. The browser package uses the template-svelte toolchain.
@@ -96,7 +96,7 @@ through the original game engines. Run it at the repository root on exports
 containing feasible or optimal layouts.
 
 ```sh
-uv run --frozen python -m tools.web_validate /path/to/twoptimizer.json
+uv run --frozen python -m tools.web_validate /path/to/optimizer.json
 ```
 
 Run browser checks from this directory. Stop any running Vite preview first.

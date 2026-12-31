@@ -223,7 +223,7 @@
 />
 <header>
     <div class="top">
-        <div class="brand"><img src="./crest.svg" alt="" width="40" height="40" />TWOptimizer</div>
+        <div class="brand"><img src="./crest.svg" alt="" width="40" height="40" />Optimizer</div>
         <nav aria-label="Game">
             {#each games as game (game.id)}
                 <button
