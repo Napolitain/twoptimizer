@@ -9,11 +9,14 @@ Hearts of Iron IV is outside this browser release.
 ## Pick a campaign
 
 Choose a game and faction, then click provinces on the map or search the list.
-Drag to pan. Use the zoom buttons for small provinces. Shogun 2 uses bundled
-polygons. Rome II and Attila show province centers connected by known borders.
+Drag to pan, zoom in for small provinces and use **Fit** to return to the whole map.
+Shogun 2, Rome II and Attila show clickable province outlines. Hover or focus a
+province to see its name. Press Space or Enter to change its selection. In Rome II
+and Attila, zooming in also reveals nearby province names. Islands belonging to
+one province select together. The three Rome II reference layouts are available
+individually in the list. **Full map** selects named provinces.
 Three Kingdoms uses an alphabetical grid because its historical data has partial
-borders and lacks positions. The three Rome II reference layouts can be searched
-individually. Full map selects named provinces.
+borders and lacks positions.
 
 - **Separately** runs one search per province. **Together** optimizes a single
   holding with the game's shared effects, food rules and uniqueness limits.
@@ -141,6 +144,26 @@ live assets and runs searches locally. It skips the local preview server.
 
 ```sh
 pnpm --dir web exec playwright test --config playwright.production.config.ts
+```
+
+## Province outlines
+
+The [map generator](../tools/web_map.py) uses the same pinned
+[CampaignMapToolkit grids](https://github.com/TW-Campaign-Map-Modding-Team/CampaignMapToolkit/tree/d7e27bacaf9a5b4656b483b47b4e6212ad3a6cb4/Templates)
+as the [campaign border catalogs](../docs/usage.md#bundled-campaign-geography).
+It merges regions by province, traces coastlines and shared borders, then
+simplifies the outlines into Scalable Vector Graphics (SVG) paths. Very small
+features can disappear at this scale. The markers sit inside the provinces
+and do not indicate settlements. The solver still uses the catalog border pairs.
+
+Normal builds use the [checked-in outlines](src/maps) and need no raw maps.
+To regenerate them from the repository root, save the `map.hex` file from
+each campaign under the corresponding name below. The generator verifies
+the file against the checksum in that game's `campaign_map.json`.
+
+```sh
+uv run --frozen python -m tools.web_map rome2 /tmp/rome2-map.hex
+uv run --frozen python -m tools.web_map attila /tmp/attila-map.hex
 ```
 
 ## Architecture and verification
